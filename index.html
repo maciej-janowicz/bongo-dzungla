@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bongo i Obcy z Poczty – gra o serwerach pocztowych</title>
+<meta name="description" content="Zabawna gra dydaktyczna (ok. 40 minut) o serwerach pocztowych: SMTP, MX, POP3, IMAP, SPF, DKIM, DMARC, kolejki i dzienniki.">
+<style>
+:root{
+  --bg:#0f1f17; --bg2:#14291d; --panel:#183324; --panel2:#1f4130; --ink:#f1f5ec; --muted:#a9c2b0;
+  --gold:#f2c94c; --gold-ink:#2b2100; --ok:#5fe0a0; --bad:#ff7b7b; --blue:#8ec5ff; --line:#2f5640; --alien:#b6ff6a;
+  --r:14px; --max:760px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1d4a31 0,var(--bg) 60%);color:var(--ink);
+  font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;min-height:100vh;overflow-wrap:anywhere}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+code{background:#0b1710;padding:1px 6px;border-radius:6px;color:#ffe49a;font-size:.92em}
+h1,h2,h3{line-height:1.25;margin:0 0 .5em}
+p{margin:0 0 .75em}
+ul,ol{margin:0 0 .75em;padding-left:1.25em}
+li{margin-bottom:.3em}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.muted{color:var(--muted);font-size:.93rem}
+
+header{position:sticky;top:0;z-index:5;background:rgba(15,31,23,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.hwrap{max-width:var(--max);margin:0 auto;padding:8px 14px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:1rem}
+.stats{display:flex;gap:12px;align-items:center;font-variant-numeric:tabular-nums;font-size:.98rem}
+.pill{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.bar{height:8px;background:#0b1710;border-radius:99px;margin-top:8px;overflow:hidden;border:1px solid var(--line)}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--gold));transition:width .4s}
+.pace{font-size:.85rem;color:var(--muted);margin-top:4px;min-height:1.2em}
+
+main{max-width:var(--max);margin:0 auto;padding:16px 14px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 14px}
+.hero{background:linear-gradient(160deg,#235139,#16301f);text-align:center}
+.hero .big{font-size:3.2rem;line-height:1.1;margin-bottom:6px}
+.tag{display:inline-block;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gold);margin-bottom:6px}
+.say{display:flex;gap:10px;margin:0 0 10px;align-items:flex-start}
+.say .av{font-size:1.7rem;line-height:1.2;flex:0 0 auto}
+.say .tx{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;flex:1}
+.say .who{display:block;font-size:.78rem;color:var(--gold);font-weight:700}
+.say.narr .tx{background:transparent;border:0;border-left:3px solid var(--gold);border-radius:0;font-style:italic;color:#d9e8dc}
+.say.alien .who{color:var(--alien)}
+.btn{display:block;width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;text-align:left;margin:0 0 8px}
+.btn:hover{border-color:var(--gold)}
+.btn.primary{background:var(--gold);color:var(--gold-ink);font-weight:700;text-align:center;border-color:var(--gold)}
+.btn.ghost{background:transparent;text-align:center;color:var(--muted)}
+.btn.ok{background:#14412d;border-color:var(--ok)}
+.btn.bad{background:#4a1f21;border-color:var(--bad);opacity:.8}
+.btn:disabled{cursor:default}
+.btn.centered{text-align:center}
+.q{font-size:1.12rem;margin-bottom:.8em}
+.fb{border-radius:12px;padding:10px 12px;margin:10px 0;border:1px solid var(--line)}
+.fb.ok{background:#12372a;border-color:var(--ok)}
+.fb.bad{background:#3d1d20;border-color:var(--bad)}
+.fb.info{background:#1b2c3f;border-color:var(--blue)}
+pre.dns,pre.log,.mail{background:#0a140e;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:.84rem;line-height:1.45;overflow-x:auto;white-space:pre}
+.mail{white-space:normal;font-family:inherit;font-size:.95rem}
+.mail table{border-collapse:collapse;width:100%}
+.mail td{padding:3px 6px;vertical-align:top;border-bottom:1px dashed #254434}
+.mail td:first-child{color:var(--muted);white-space:nowrap;width:1%}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}.none{color:#ffd37a;font-weight:700}
+.placed{counter-reset:p;list-style:none;padding:0;margin:0 0 12px}
+.placed li{counter-increment:p;background:#14412d;border:1px solid var(--ok);border-radius:10px;padding:8px 10px 8px 40px;position:relative;margin-bottom:6px}
+.placed li::before{content:counter(p);position:absolute;left:10px;top:7px;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#052014;font-weight:700;text-align:center;font-size:.85rem;line-height:22px}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .25s 2}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}.bar>i{transition:none}}
+.hearts{letter-spacing:2px}
+table.res{border-collapse:collapse;width:100%;font-size:.95rem}
+table.res td,table.res th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+input.inp{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0b1710;margin:6px 0 12px}
+textarea.out{width:100%;min-height:150px;background:#0b1710;border:1px solid var(--line);border-radius:10px;padding:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:420px){.row2{grid-template-columns:1fr}.brand{font-size:.9rem}}
+img.cert{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff;display:block;margin:0 0 12px}
+.verify-ok{color:var(--ok);font-weight:700}.verify-bad{color:var(--bad);font-weight:700}
+a.lnk{color:var(--blue);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div class="hrow">
+      <div class="brand">🦍 Bongo i Obcy z Poczty</div>
+      <div class="stats" aria-live="off">
+        <span class="pill" id="hScore">🍌 0</span>
+        <span class="pill" id="hClock">⏱ 00:00 / 40:00</span>
+      </div>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="hBar"></i></div>
+    <div class="pace" id="hPace"></div>
+  </div>
+</header>
+<main id="app"></main>
+
+<noscript><main><p>Gra wymaga włączonej obsługi JavaScriptu.</p></main></noscript>
+
+<script>
+(function () {
+'use strict';
+
+/* ====================== DANE GRY ====================== */
+var KEY = 'bongo-poczta-v1';
+var TOTAL_MIN = 40;
+var CERT_MIN = 0.6;          // minimalny odsetek punktów do otrzymania certyfikatu (60%)
+var CERT_SALT = 'bongo-pogromca-obcych-2026';
+
+var CATS = ['Program użytkownika (tworzy i odczytuje wiadomości)',
+            'Serwer transferu poczty (przesyła między domenami)',
+            'Serwer dostępu do skrzynek (wydaje wiadomości użytkownikowi)',
+            'Toster (nic z powyższych)'];
+function cls(q, c, why) {
+  return { type: 'mc', fixed: true, tag: 'Kto jest kim?', q: q,
+    opts: CATS.map(function (t, i) { return { t: t, ok: i === c }; }), why: why };
+}
+var VERDICTS = ['Dostarczyć do skrzynki', 'Kwarantanna (oznaczyć jako spam)', 'Odrzucić'];
+function verdict(q, card, c, why) {
+  return { type: 'mc', fixed: true, tag: 'Inspektor nagłówków', q: q, card: card,
+    opts: VERDICTS.map(function (t, i) { return { t: t, ok: i === c }; }), why: why };
+}
+function mailCard(from, ip, spf, dkim, pol, extra) {
+  function cl(x) { return /PASS/.test(x) ? 'pass' : (/FAIL/.test(x) ? 'fail' : 'none'); }
+  return '<div class="mail"><table>' +
+    '<tr><td>Od (nagłówek)</td><td><b>' + from + '</b></td></tr>' +
+    '<tr><td>Połączenie z</td><td>' + ip + '</td></tr>' +
+    '<tr><td>SPF</td><td class="' + cl(spf) + '">' + spf + '</td></tr>' +
+    '<tr><td>DKIM</td><td class="' + cl(dkim) + '">' + dkim + '</td></tr>' +
+    '<tr><td>Polityka DMARC</td><td><code>' + pol + '</code></td></tr>' +
+    (extra ? '<tr><td>Uwaga</td><td>' + extra + '</td></tr>' : '') +
+    '</table></div>';
+}
+function scoreCard(subject, rows) {
+  var s = '<pre class="log">Temat: ' + subject + '\n';
+  rows.forEach(function (r) { s += '  +' + r[0] + '  ' + r[1] + '\n'; });
+  return s + '  Próg uznania za spam: 5 punktów</pre>';
+}
+
+var LEVELS = [
+/* ---------- 1 ---------- */
+{ title: 'Toster to nie serwer', icon: '🍞', minutes: 3,
+  intro: [
+    ['narr', 'Po pokonaniu Obcych Bongo został legendą dżungli. Turyści zostawili mu w prezencie namiot z serwerem pocztowym i kartkę: „Administrator poczty poszukiwany od zaraz”.'],
+    ['bongo', 'Czyli to taki wielki toster na listy?'],
+    ['papuga', 'Nie. Zaczniemy od podstaw: kto w systemie pocztowym za co odpowiada. Są trzy role, a toster do żadnej nie należy.']
+  ],
+  steps: [
+    cls('Aplikacja w telefonie, w której Bongo pisze list do cioci Gorylicy.', 0,
+      'To <b>program użytkownika</b>: umożliwia tworzenie i odczytywanie wiadomości. Sam nie dostarcza poczty na drugi koniec świata.'),
+    cls('Serwer, który przekazuje list z domeny <code>dzungla.example</code> do domeny <code>kosmos.example</code>.', 1,
+      'To <b>serwer transferu poczty</b> (MTA): odpowiada za przesyłanie korespondencji między domenami.'),
+    cls('Serwer, z którego telefon Bongo pobiera nowe wiadomości ze skrzynki.', 2,
+      'To <b>serwer dostępu do skrzynek</b>: pozwala użytkownikom pobierać wiadomości (przez POP3 albo IMAP).'),
+    cls('Czytnik poczty w laptopie, w którym Bongo czyta odpowiedź cioci.', 0,
+      'Znowu <b>program użytkownika</b>. Czytnik tylko pokazuje wiadomości, a transportem zajmują się serwery.'),
+    cls('Postfix, Exim albo Sendmail: program przyjmujący pocztę od innych serwerów i wysyłający ją dalej.', 1,
+      'To przykłady serwerów transferu poczty. Pracują razem z serwerem dostępu do skrzynek, ale to inna rola.'),
+    cls('Błyszczące pudełko z dźwignią, w którym Bongo wczoraj spalił cały zapas chleba.', 3,
+      'To toster. Nie rozmawia ani po SMTP, ani po IMAP. (Choć jedną wiadomość dla Obcych już dostarczył.)')
+  ],
+  recap: ['Trzy role: program użytkownika, serwer transferu poczty, serwer dostępu do skrzynek.',
+          'Wszystkie porozumiewają się standardowymi protokołami internetowymi.'] },
+
+/* ---------- 2 ---------- */
+{ title: 'SMTP: rozmowa przez płot', icon: '📮', minutes: 3,
+  intro: [
+    ['papuga', 'SMTP to prosty protokół transferu poczty. Rozmowa serwerów przypomina podawanie listu przez płot: najpierw „dzień dobry”, na końcu „przyjęłam, jest mój”.'],
+    ['bongo', 'A jak sąsiad odmówi?'],
+    ['papuga', 'Wtedy list wraca do Ciebie. Ale najpierw ułóżmy poprawną rozmowę.']
+  ],
+  steps: [
+    { type: 'order', tag: 'Kolejność kroków', q: 'Proszę stukać kroki sesji SMTP w <b>prawidłowej kolejności</b> (od pierwszego do ostatniego).',
+      items: ['Nawiązanie połączenia: klient przedstawia się serwerowi',
+              'Weryfikacja uprawnień nadawcy',
+              'Wskazanie adresatów wiadomości',
+              'Przekazanie treści wraz z nagłówkami',
+              'Potwierdzenie: serwer przyjmuje odpowiedzialność za list'],
+      why: 'Jeśli odbiorca jest w innej domenie, serwer nadawcy łączy się z serwerem odbiorcy i <b>powtarza całą procedurę</b>. Wymiana jest tekstowa, więc łatwo ją podejrzeć przy diagnozowaniu, ale właśnie dlatego potrzebuje dodatkowego szyfrowania.' },
+    { type: 'mc', tag: 'Porty', q: 'Którym portem serwery pocztowe rozmawiają <b>ze sobą</b> nawzajem?',
+      opts: [{ t: '25', ok: 1 }, { t: '110' }, { t: '587' }, { t: '993' }],
+      why: 'Port <b>25</b>: komunikacja między serwerami. Porty 587 i 465 są dla połączeń od programów użytkownika, 110 to POP3, a 993 to IMAP z szyfrowaniem.' },
+    { type: 'mc', tag: 'Porty', q: 'Bongo ustawia aplikację w telefonie tak, by wysyłała listy przez serwer. Jakich portów SMTP użyje?',
+      opts: [{ t: '587 albo 465', ok: 1 }, { t: '25 albo 110' }, { t: '993 albo 995' }, { t: '80 albo 443 (jak strona z bananami)' }],
+      why: 'Programy użytkownika łączą się przez <b>587 lub 465</b>. Port 25 zostaje dla ruchu między serwerami.' }
+  ],
+  recap: ['SMTP: klient-serwer, tryb tekstowy. Pięć kroków: połączenie, uprawnienia, adresaci, treść, potwierdzenie.',
+          'Port 25: serwer–serwer. Porty 587 i 465: od programów użytkownika.'] },
+
+/* ---------- 3 ---------- */
+{ title: 'Rekordy MX: mapa dżungli', icon: '🗺️', minutes: 3,
+  intro: [
+    ['narr', 'Obcy chcą wysłać do Bongo list z groźbami, ale nie wiedzą, który serwer przyjmuje pocztę dla domeny. Pomaga im system nazw domenowych (DNS).'],
+    ['papuga', 'Służą do tego rekordy MX (<i>Mail Exchange</i>, wymiana poczty). Każdy ma priorytet wyrażony liczbą całkowitą.']
+  ],
+  steps: [
+    { type: 'mc', tag: 'Priorytety MX', q: 'Obcy wysyłają list do <code>bongo@dzungla.example</code>. Który serwer spróbują wywołać <b>jako pierwszy</b>?',
+      card: '<pre class="dns">dzungla.example.   MX   10   mx1.dzungla.example.   ; serwer główny\ndzungla.example.   MX   20   mx2.dzungla.example.   ; serwer zapasowy\ndzungla.example.   MX   30   mx3.dzungla.example.   ; szałas awaryjny</pre>',
+      opts: [{ t: 'mx1 (priorytet 10)', ok: 1 }, { t: 'mx2 (priorytet 20)' }, { t: 'mx3 (priorytet 30)' }, { t: 'Wszystkie naraz, wygra najszybszy' }],
+      why: 'Im <b>niższa</b> wartość, tym <b>wyższy</b> priorytet. Serwer wysyłający próbuje w kolejności rosnących liczb.' },
+    { type: 'mc', tag: 'Awaria serwera', q: 'Obcy przegryźli kabel i <b>mx1 nie odpowiada</b>. Co zrobi serwer wysyłający?',
+      card: '<pre class="dns">mx1.dzungla.example   10   ✂️ brak odpowiedzi\nmx2.dzungla.example   20   działa\nmx3.dzungla.example   30   działa</pre>',
+      opts: [{ t: 'Spróbuje mx2, czyli następnego w kolejności priorytetów', ok: 1 },
+             { t: 'Od razu wybierze mx3, bo „szałas awaryjny” brzmi poważnie' },
+             { t: 'Odrzuci list i zapomni o sprawie' },
+             { t: 'Będzie czekał, aż mx1 się naprawi, i nie spróbuje innych' }],
+      why: 'Przy niedostępności serwera próbuje się <b>kolejnych</b>, w rosnącej kolejności liczb. Dzięki temu poczta dochodzi mimo awarii.' },
+    { type: 'mc', tag: 'Po co kilka MX?', q: 'Po co jedna domena ma kilka rekordów MX?',
+      opts: [{ t: 'Redundancja (zapas na awarię) i równoważenie obciążenia', ok: 1 },
+             { t: 'Żeby poczta była czytana przez trzy osoby' },
+             { t: 'Bo DNS nie przyjmuje domen z mniej niż trzema serwerami' },
+             { t: 'Wyłącznie po to, żeby pomylić Obcych' }],
+      why: 'Wiele rekordów MX pozwala zaimplementować <b>redundancję</b> i <b>równoważenie obciążenia</b>.' }
+  ],
+  recap: ['Rekord MX wskazuje, który serwer przyjmuje pocztę dla domeny.',
+          'Niższa liczba = wyższy priorytet. Gdy serwer nie odpowiada, wysyłający próbuje następnego.'] },
+
+/* ---------- 4 ---------- */
+{ title: 'POP3 kontra IMAP', icon: '🦜', minutes: 3,
+  intro: [
+    ['papuga', 'Pocztę trzeba z serwera pobrać. Mój starszy kuzyn POP3 to historyczny wyjadacz. Ja, IMAP, jestem współczesnym standardem. Spróbujcie nas rozróżnić.'],
+    ['bongo', 'Który z Was ma lepsze banany?'],
+    ['papuga', 'Zupełnie nie o to pytam.']
+  ],
+  steps: [
+    { type: 'mc', tag: 'Synchronizacja', q: 'Bongo ma telefon, laptop i tablet. Skasował wiadomość na telefonie i chce, żeby zniknęła <b>od razu na wszystkich urządzeniach</b>. Który protokół?',
+      opts: [{ t: 'IMAP', ok: 1 }, { t: 'POP3' }, { t: 'SMTP' }, { t: 'Telegraf bębnowy' }],
+      why: 'IMAP synchronizuje wiele urządzeń: wiadomości zostają na serwerze, a każda operacja jest <b>natychmiast widoczna wszędzie</b>.' },
+    { type: 'order', tag: 'Fazy POP3', q: 'Proszę ułożyć <b>fazy sesji POP3</b> (port 110) w kolejności.',
+      items: ['Faza autoryzacji: użytkownik podaje dane uwierzytelniające',
+              'Faza transakcji: przeglądanie listy i pobieranie wiadomości',
+              'Faza aktualizacji: serwer wykonuje zaznaczone usunięcia'],
+      why: 'Usunięcia są wykonywane dopiero w fazie <b>aktualizacji</b>. POP3 jest prosty i mało wymagający, ale nie wspiera folderów ani synchronizacji stanów między urządzeniami.' },
+    { type: 'mc', tag: 'Możliwości IMAP', q: 'Wiadomość ma 40 MB załączników, a łącze w dżungli jest wolne. Bongo chce obejrzeć tylko jej początek i <b>wyszukać po stronie serwera</b> słowo „banan”. Co wybrać?',
+      opts: [{ t: 'IMAP (selektywne pobieranie i wyszukiwanie na serwerze)', ok: 1 },
+             { t: 'POP3 (pobierze wszystko i zwykle usunie z serwera)' },
+             { t: 'Gołąb pocztowy' },
+             { t: 'SMTP' }],
+      why: 'IMAP obsługuje <b>selektywne pobieranie</b> fragmentów, <b>wyszukiwanie</b> po stronie serwera, hierarchię folderów, flagi i współdzielenie skrzynki przez wielu klientów.' }
+  ],
+  recap: ['POP3: prosty, historyczny; pobiera i zwykle usuwa; trzy fazy; bez folderów i synchronizacji.',
+          'IMAP: współczesny standard; wiadomości zostają na serwerze, foldery, flagi, wyszukiwanie, synchronizacja.'] },
+
+/* ---------- 5 ---------- */
+{ title: 'Szyfrowanie i hasła', icon: '🔐', minutes: 4,
+  intro: [
+    ['narr', 'Bongo pracuje w kawiarni „Pod Palmą”. W rogu siedzi Obcy z laptopem i bardzo nieśmiałym uśmiechem.'],
+    ['papuga', 'Pierwotnie protokoły pocztowe nie szyfrowały nic. Dziś szyfrowanie jest standardem i trzeba wiedzieć, na których portach.']
+  ],
+  steps: [
+    { type: 'mc', tag: 'Porty z szyfrowaniem', q: 'Który port służy do <b>szyfrowanego</b> dostępu do skrzynki przez IMAP?',
+      opts: [{ t: '110' }, { t: '993', ok: 1 }, { t: '995' }, { t: '25' }],
+      why: 'IMAP: <b>993</b>. POP3: <b>995</b>. SMTP: 465 i 587. Port 110 to POP3 bez szyfrowania.' },
+    { type: 'mc', tag: 'Podsłuch', q: 'Bongo sprawdza pocztę przez POP3 na porcie 110. Obcy podsłuchuje sieć w kawiarni. Co zobaczy?',
+      opts: [{ t: 'Hasło i treść listów otwartym tekstem', ok: 1 },
+             { t: 'Same zaszyfrowane bajty, nic z tego nie zrozumie' },
+             { t: 'Nic, bo POP3 zawsze szyfruje' },
+             { t: 'Tylko nagłówki, treść jest tajna' }],
+      why: 'Bez szyfrowania wszystko idzie jawnie. Zagrożenie zmniejszyła warstwa bezpiecznych gniazd (SSL) i jej następca (TLS). Współczesne implementacje wymuszają szyfrowanie wszystkich połączeń.' },
+    { type: 'mc', tag: 'Dwa sposoby', q: 'Szyfrowanie można włączyć na dwa sposoby. Pierwszy to bezpośrednie nawiązanie szyfrowanego połączenia. Na czym polega <b>drugi</b>?',
+      opts: [{ t: 'Komunikacja zaczyna się jawnie, a potem odpowiednie polecenie (STARTTLS) podnosi ją do trybu szyfrowanego', ok: 1 },
+             { t: 'Wiadomość jest wysyłana dwa razy: raz jawnie, raz szyfrowana' },
+             { t: 'Serwer losuje, czy tym razem szyfrować' },
+             { t: 'Szyfrowanie włącza dopiero odbiorca po przeczytaniu listu' }],
+      why: 'Dwa sposoby: (1) od razu szyfrowane połączenie, (2) start w trybie jawnym i <b>podniesienie poziomu bezpieczeństwa poleceniem</b>.' },
+    { type: 'mc', tag: 'Uwierzytelnianie', q: 'Obcy odgadł hasło „banan123”. Co <b>najlepiej</b> zablokuje mu wejście mimo to?',
+      opts: [{ t: 'Uwierzytelnianie wieloskładnikowe (dodatkowe potwierdzenie tożsamości)', ok: 1 },
+             { t: 'Dłuższy nick' },
+             { t: 'Ukrycie skrzynki za krzakiem' },
+             { t: 'Zmiana portu z 993 na 994' }],
+      why: 'Samo hasło to uwierzytelnianie podstawowe. Dodatkowe potwierdzenie tożsamości chroni skrzynkę nawet po wycieku hasła. Z kolei <b>tokeny dostępu</b> pozwalają aplikacjom korzystać ze skrzynki bez przekazywania haseł.' }
+  ],
+  recap: ['SMTP: 465 i 587; IMAP: 993; POP3: 995 (a 110 jest bez szyfrowania).',
+          'SSL → TLS. Szyfrowanie od razu albo podniesione poleceniem.',
+          'Hasło to za mało: uwierzytelnianie wieloskładnikowe i tokeny dostępu.'] },
+
+/* ---------- 6 ---------- */
+{ title: 'Fałszywy Bongo: SPF, DKIM, DMARC', icon: '🎭', minutes: 6,
+  intro: [
+    ['narr', 'Obcy zmienili taktykę. Wysyłają listy z nagłówkiem „Od: bongo@dzungla.example”, choć sami są na statku kosmicznym.'],
+    ['obcy', 'Pssst… Tu Bongo. Przelej nam wszystkie banany.'],
+    ['papuga', 'Na szczęście mamy trzy narzędzia, trochę jak trzy pieczątki w paszporcie. Najpierw teoria, potem Wy będziecie inspektorami.']
+  ],
+  steps: [
+    { type: 'mc', tag: 'SPF', q: 'Co sprawdza <b>SPF</b> (ramy zasad nadawcy)?',
+      opts: [{ t: 'Czy serwer, z którego przyszło połączenie, jest na liście upoważnionych do wysyłania poczty dla tej domeny (rekord tekstowy w DNS)', ok: 1 },
+             { t: 'Czy treść listu została zmieniona po drodze' },
+             { t: 'Czy nadawca zna hasło do skrzynki Bongo' },
+             { t: 'Czy w liście występuje słowo „banan”' }],
+      why: 'SPF to pierwszy poziom ochrony przed fałszowaniem adresów. Rekord może zawierać listę adresów, zakresów sieciowych lub odwołania do innych domen. Nie chroni przed wszystkimi oszustwami.' },
+    { type: 'mc', tag: 'DKIM', q: 'Gdzie odbiorca znajdzie <b>klucz publiczny</b> potrzebny do sprawdzenia podpisu DKIM?',
+      opts: [{ t: 'W systemie DNS domeny nadawcy', ok: 1 },
+             { t: 'W załączniku do każdego listu' },
+             { t: 'We własnej skrzynce odbiorcy' },
+             { t: 'W kieszeni Papugi Imap' }],
+      why: 'Serwer wysyłający podpisuje wybrane nagłówki i treść <b>kluczem prywatnym</b>. Klucz publiczny leży w DNS. Dzięki temu odbiorca wie, że list pochodzi z deklarowanej domeny <b>i nie został zmieniony w trakcie przesyłania</b>.' },
+    { type: 'mc', tag: 'DMARC', q: 'Co <b>DMARC</b> dodaje ponad SPF i DKIM?',
+      opts: [{ t: 'Politykę postępowania (odrzucić, kwarantanna, zaakceptować) oraz raporty dla właściciela domeny', ok: 1 },
+             { t: 'Zastępuje je obydwa, więc można je wyłączyć' },
+             { t: 'Szyfruje treść listu przed podsłuchem' },
+             { t: 'Działa tylko dla domen kończących się na .pl' }],
+      why: 'DMARC to warstwa nadrzędna: właściciel domeny mówi, co zrobić z wiadomościami, które nie przeszły weryfikacji (<b>odrzucenie</b>, <b>kwarantanna</b> albo <b>zaakceptowanie</b> z oznaczeniem), a raporty zbiorcze pozwalają śledzić próby podszywania się.' },
+    verdict('Przychodzi list. Jaką decyzję powinien podjąć serwer Bongo?',
+      mailCard('bongo@dzungla.example', '203.0.113.10 (serwer na liście SPF domeny)', 'PASS', 'PASS (podpis zgodny)', 'p=reject'),
+      0, 'SPF i DKIM przeszły, więc list jest prawdziwy. Polityka „reject” dotyczy tylko wiadomości, które weryfikacji <b>nie</b> przejdą.'),
+    verdict('Następny list. Co robimy?',
+      mailCard('bongo@dzungla.example', '192.0.2.66 (statek Obcych, brak na liście SPF)', 'FAIL', 'brak podpisu', 'p=reject'),
+      2, 'Ani SPF, ani DKIM nie przeszły, a właściciel domeny wybrał politykę <b>odrzucenia</b>. Oszust z kosmosu zostaje na zewnątrz.'),
+    verdict('Kolejny list, tym razem „od banku”. Co robimy?',
+      mailCard('bank@banany-bank.example', '192.0.2.77 (nieznany serwer)', 'FAIL', 'FAIL (podpis niezgodny)', 'p=quarantine'),
+      1, 'Weryfikacja nie przeszła, a polityka domeny to <b>kwarantanna</b>: wiadomość trafia do spamu lub osobnego folderu. Przy <code>p=none</code> list zostałby dostarczony z oznaczeniem, a raport trafiłby do właściciela domeny.'),
+    verdict('Ciocia pisze przez listę dyskusyjną goryli. Co robimy?',
+      mailCard('ciocia@dzungla.example', '198.51.100.5 (serwer listy dyskusyjnej, nie ma go w SPF)', 'FAIL', 'PASS (podpis nadal zgodny)', 'p=reject',
+        'list został przekazany przez serwer listy'),
+      0, 'DMARC wymaga zaliczenia <b>co najmniej jednego</b> mechanizmu (z zgodną domeną). Przekazanie często psuje SPF, ale podpis DKIM przetrwał, więc list jest uczciwy. Odrzucenie byłoby błędem.')
+  ],
+  recap: ['SPF: czy serwer wolno wysyłać (rekord tekstowy w DNS).',
+          'DKIM: podpis kluczem prywatnym, klucz publiczny w DNS; chroni też przed zmianą treści.',
+          'DMARC: polityka (odrzuć / kwarantanna / zaakceptuj) i raporty. Wystarczy, że przejdzie jeden z mechanizmów.'] },
+
+/* ---------- 7 ---------- */
+{ title: 'Sito antyspamowe', icon: '🕸️', minutes: 4,
+  intro: [
+    ['narr', 'Po rozgromieniu podszywaczy Obcy zalewają skrzynkę Bongo reklamami. „Gratis banany!!!” sypią się setkami.'],
+    ['papuga', 'Filtr zbiera punkty za podejrzane cechy listu. Jeśli suma osiągnie <b>5 punktów</b>, wiadomość jest spamem. Proszę zsumować i zdecydować.']
+  ],
+  steps: [
+    { type: 'mc', fixed: true, tag: 'System punktowy', q: 'Ile to razem i jaki werdykt?',
+      card: scoreCard('GRATIS BANANY!!! KLIKNIJ TU!!!', [[5, 'adres serwera na czarnej liście'], [2, 'podejrzane słowa i wykrzykniki'], [2, 'link do dziwnej strony']]),
+      opts: [{ t: '9 punktów: spam', ok: 1 }, { t: '9 punktów: dostarczyć' }, { t: '4 punkty: dostarczyć' }],
+      why: '5 + 2 + 2 = <b>9</b>, a próg to 5. Systemy punktowe badają wiele cech wiadomości i przyznają punkty za podejrzane elementy.' },
+    { type: 'mc', fixed: true, tag: 'System punktowy', q: 'Newsletter z wykładu. Ile to razem i jaki werdykt?',
+      card: scoreCard('Promocja na kolejny wykład', [[1, 'brak podpisu DKIM'], [1, 'słowo „promocja”']]),
+      opts: [{ t: '2 punkty: dostarczyć', ok: 1 }, { t: '2 punkty: spam' }, { t: '7 punktów: spam' }],
+      why: '1 + 1 = <b>2</b>, poniżej progu 5. Pojedyncze drobne cechy nie powinny zamieniać uczciwego listu w spam.' },
+    { type: 'mc', fixed: true, tag: 'System punktowy', q: 'Zaproszenie na ognisko od nieznajomego goryla. Ile to razem i jaki werdykt?',
+      card: scoreCard('Ognisko w piątek, zapraszamy!', [[1, 'brak podpisu DKIM'], [1, 'pierwszy raz widziany nadawca'], [2, 'krótka wiadomość z linkiem']]),
+      opts: [{ t: '4 punkty: dostarczyć (poniżej progu)', ok: 1 }, { t: '4 punkty: spam' }, { t: '9 punktów: spam' }],
+      why: '1 + 1 + 2 = <b>4</b>, czyli o włos poniżej progu. Taki list zostaje dostarczony, choć warto go przeczytać ostrożnie.' },
+    { type: 'mc', tag: 'Czarne listy', q: 'Serwer odrzuca połączenie, bo adres nadawcy figuruje w spisie znanych źródeł niechcianej poczty. Jak nazywa się ten mechanizm?',
+      opts: [{ t: 'Czarne listy', ok: 1 }, { t: 'Analiza bayesowska' }, { t: 'Rekord MX' }, { t: 'Faza aktualizacji POP3' }],
+      why: 'Serwery pocztowe wykorzystują <b>czarne listy</b> zawierające adresy znanych źródeł spamu.' },
+    { type: 'mc', tag: 'Filtr, który się uczy', q: 'Bongo kilka razy oznaczył „GRATIS BANANY” jako spam i filtr sam nauczył się rozpoznawać charakterystyczne cechy takich listów. Który mechanizm to robi?',
+      opts: [{ t: 'Analiza bayesowska', ok: 1 }, { t: 'Czarne listy' }, { t: 'SPF' }, { t: 'Aliasy pocztowe' }],
+      why: '<b>Analiza bayesowska</b> uczy się cech niepożądanych wiadomości. Podobnie działa uczenie maszynowe, które rozpoznaje wzorce charakterystyczne dla spamu i ma duże znaczenie w przyszłości systemów pocztowych.' }
+  ],
+  recap: ['Czarne listy, systemy punktowe, analiza bayesowska, uczenie maszynowe, weryfikacja autentyczności (DNS).',
+          'Żaden mechanizm nie jest idealny, dlatego stosuje się je razem.'] },
+
+/* ---------- 8 ---------- */
+{ title: 'Kolejka, magazyn i skróty', icon: '📦', minutes: 4,
+  intro: [
+    ['narr', 'Obcy wyłączyli swój serwer (podobno zaczęli trawić przewody). Listy Bongo muszą gdzieś poczekać. Poza tym skrzynki puchną i zaczyna się bałagan.'],
+    ['papuga', 'Pocztą zarządza się spokojnie: kolejki, limity, aliasy i reguły. Bez nerwów, bez toastów.']
+  ],
+  steps: [
+    { type: 'order', tag: 'Kolejka pocztowa', q: 'Proszę ułożyć <b>życie listu w kolejce</b>, gdy serwer docelowy jest chwilowo niedostępny.',
+      items: ['Wiadomość trafia do kolejki wyjściowej',
+              'System okresowo próbuje dostarczyć ją do serwera docelowego',
+              'W razie problemów próby są ponawiane z rosnącymi odstępami czasu',
+              'Po przekroczeniu limitu system powiadamia o niemożności dostarczenia'],
+      why: 'Dzięki kolejkom poczta dociera nawet przy <b>przejściowych</b> problemach z dostępnością serwerów docelowych.' },
+    { type: 'mc', tag: 'Magazyn', q: 'Skrzynki goryli puchną. Które rozwiązanie przenosi <b>starsze wiadomości na tańsze nośniki</b>?',
+      opts: [{ t: 'Hierarchiczne składowanie', ok: 1 }, { t: 'Deduplikacja załączników' }, { t: 'Kopie zapasowe' }, { t: 'Limity wielkości skrzynek' }],
+      why: 'Hierarchiczne składowanie przenosi stare wiadomości na tańsze nośniki. Deduplikacja usuwa powtórzone załączniki, kopie zapasowe chronią przed awarią sprzętu, a limity i monitorowanie przestrzeni pilnują, by nikt nie zapchał dysku. Archiwizacja zapewnia przechowywanie zgodnie z wymogami prawnymi.' },
+    { type: 'mc', tag: 'Kierowanie poczty', q: 'Wszystkie 12 goryli ma otrzymywać pocztę z jednego adresu <code>banany@dzungla.example</code>. Co należy skonfigurować?',
+      opts: [{ t: 'Listę dystrybucyjną', ok: 1 }, { t: 'Alias (inny adres do tej samej skrzynki)' }, { t: 'Regułę przetwarzania po temacie' }, { t: 'Rekord MX dla bananów' }],
+      why: '<b>Lista dystrybucyjna</b>: jedna wiadomość do grupy odbiorców przez pojedynczy adres. <b>Alias</b> to alternatywny adres wskazujący na tę samą skrzynkę, a <b>przekazywanie</b> automatycznie wysyła kopię na inne adresy.' },
+    { type: 'mc', tag: 'Reguły', q: 'Bongo chce, by listy od starszego goryla trafiały do folderu „Pilne”. Który mechanizm to umożliwia?',
+      opts: [{ t: 'Reguły przetwarzania oparte na nadawcy, temacie lub treści', ok: 1 }, { t: 'Rekordy MX' }, { t: 'Faza autoryzacji POP3' }, { t: 'Podpis DKIM' }],
+      why: 'Zaawansowane systemy pozwalają definiować <b>reguły przetwarzania</b> według różnych kryteriów, takich jak nadawca, temat czy zawartość.' }
+  ],
+  recap: ['Kolejka: przyjęcie, próby, ponawianie z rosnącymi odstępami, powiadomienie o niepowodzeniu.',
+          'Limity, kompresja, deduplikacja, hierarchiczne składowanie, archiwizacja, kopie zapasowe.',
+          'Aliasy, przekazywanie, listy dystrybucyjne i reguły przetwarzania.'] },
+
+/* ---------- 9 ---------- */
+{ title: 'Dziennik pokładowy', icon: '📜', minutes: 3,
+  intro: [
+    ['papuga', 'Serwery pocztowe zapisują wszystko: przyjmowanie i wysyłanie wiadomości, próby uwierzytelnienia i błędy komunikacji. Czytanie dzienników to czytanie powieści kryminalnej.'],
+    ['narr', 'Poniższe fragmenty są uproszczone, ale oddają ducha prawdziwych zapisów.']
+  ],
+  steps: [
+    { type: 'mc', tag: 'Dziennik 1', q: 'Co pokazuje ten fragment dziennika? (W ciągu minuty jest takich linii kilkaset.)',
+      card: '<pre class="log">10:01:02 smtpd: nieudane uwierzytelnienie, adres 192.0.2.66, konto: bongo\n10:01:02 smtpd: nieudane uwierzytelnienie, adres 192.0.2.66, konto: admin\n10:01:03 smtpd: nieudane uwierzytelnienie, adres 192.0.2.66, konto: banan\n10:01:03 smtpd: nieudane uwierzytelnienie, adres 192.0.2.66, konto: bongo\n  … (jeszcze kilkaset podobnych)</pre>',
+      opts: [{ t: 'Próbę odgadnięcia hasła z jednego adresu (nieautoryzowany dostęp)', ok: 1 },
+             { t: 'Normalną pracę serwera w poniedziałek rano' },
+             { t: 'Awarię dysku' },
+             { t: 'Dostarczanie newslettera' }],
+      why: 'Analiza dzienników pozwala wykrywać próby nieautoryzowanego dostępu. Przy takim wzorcu warto zablokować adres i włączyć uwierzytelnianie wieloskładnikowe. Regularne przeglądanie dzienników jest ważne dla bezpieczeństwa i niezawodności.' },
+    { type: 'mc', tag: 'Dziennik 2', q: 'Co dzieje się z listem <code>7F3A21</code>?',
+      card: '<pre class="log">10:05 smtp: 7F3A21 do=&lt;obcy@kosmos.example&gt; status=deferred (przekroczono czas połączenia)\n10:35 smtp: 7F3A21 do=&lt;obcy@kosmos.example&gt; status=deferred (przekroczono czas połączenia)\n11:35 smtp: 7F3A21 do=&lt;obcy@kosmos.example&gt; status=deferred (przekroczono czas połączenia)</pre>',
+      opts: [{ t: 'Czeka w kolejce, a serwer ponawia próby z rosnącymi odstępami', ok: 1 },
+             { t: 'Został dostarczony' },
+             { t: 'Odrzuciła go polityka DMARC' },
+             { t: 'Zjadł go toster' }],
+      why: 'Odstępy rosną: 30 minut, potem godzina. Po przekroczeniu limitu nadawca dostanie powiadomienie o niemożności dostarczenia.' },
+    { type: 'mc', tag: 'Format wiadomości', q: 'Bongo wysłał list z polskimi znakami („Zażółć gęślą jaźń”), formatowanym tekstem i załącznikiem ze zdjęciem bananów. Który standard to umożliwia?',
+      opts: [{ t: 'MIME (wieloczęściowe rozszerzenie poczty internetowej)', ok: 1 }, { t: 'SPF' }, { t: 'Rekord MX' }, { t: 'POP3' }],
+      why: 'Wiadomość składa się z <b>nagłówków</b> (nadawca, odbiorcy, temat, data, parametry techniczne) i <b>treści</b> z wielu części. MIME pozwala przesyłać formatowany tekst, obrazy, załączniki oraz znaki spoza podstawowego zestawu.' }
+  ],
+  recap: ['Dzienniki: przyjmowanie, wysyłanie, uwierzytelnianie, błędy; poziom szczegółowości można dostosować.',
+          'MIME: wiele części, załączniki, dowolne alfabety.'] },
+
+/* ---------- 10 ---------- */
+{ title: 'Finał: Królowa Obcych', icon: '👑', minutes: 5, boss: true,
+  intro: [
+    ['narr', 'W serwerowni, na wentylatorze, siedzi Królowa Obcych. Wokół niej unosi się chmura spamu.'],
+    ['obcy', 'Odpowiecie na sześć pytań, a zostawię waszą pocztę w spokoju. Pomylicie się, a zaleję wszystkich ofertą wydłużenia gwarancji tostera.'],
+    ['bongo', 'A mogę najpierw zrobić tosta?']
+  ],
+  steps: [
+    { type: 'mc', tag: 'Cios 1 z 6', q: 'Który serwer pocztowy integruje pocztę z kalendarzem i komunikatorem w środowisku korporacyjnym?',
+      opts: [{ t: 'Microsoft Exchange', ok: 1 }, { t: 'Postfix' }, { t: 'Exim' }, { t: 'Sendmail' }],
+      why: '<b>Exchange</b> łączy pocztę z kalendarzem i komunikatorem. Sendmail to historycznie pierwszy powszechnie używany serwer, Exim oferuje elastyczne reguły przetwarzania, a Postfix cenią za modułową architekturę.' },
+    { type: 'mc', tag: 'Cios 2 z 6', q: 'Który serwer jest popularny dzięki <b>modułowej architekturze</b> i dużemu naciskowi na bezpieczeństwo?',
+      opts: [{ t: 'Postfix', ok: 1 }, { t: 'Sendmail' }, { t: 'Exim' }, { t: 'Microsoft Exchange' }],
+      why: 'To <b>Postfix</b>. Exim kojarzy się z zaawansowaną konfiguracją i elastycznymi regułami.' },
+    { type: 'mc', tag: 'Cios 3 z 6', q: 'Domena ma rekordy MX: <code>5 mx-a</code>, <code>50 mx-b</code>, <code>20 mx-c</code>. W jakiej kolejności serwer wysyłający będzie próbował?',
+      opts: [{ t: 'a, potem c, potem b', ok: 1 }, { t: 'b, potem c, potem a' }, { t: 'a, b, c (kolejność zapisu)' }, { t: 'Losowo, żeby było uczciwie' }],
+      why: 'Rosnąco według liczby: 5, 20, 50, czyli a, c, b.' },
+    { type: 'mc', tag: 'Cios 4 z 6', q: 'Po co właściciel domeny odbiera raporty zbiorcze DMARC?',
+      opts: [{ t: 'Żeby monitorować próby nieautoryzowanego wykorzystania nazwy jego domeny', ok: 1 },
+             { t: 'Żeby czytać prywatne listy klientów' },
+             { t: 'Żeby przyspieszyć dostarczanie poczty' },
+             { t: 'Żeby zwiększyć limity skrzynek' }],
+      why: 'Raporty agregują informacje o wiadomościach wysyłanych <b>w imieniu domeny</b> i pozwalają wychwycić podszywanie się.' },
+    { type: 'mc', tag: 'Cios 5 z 6', q: 'Który mechanizm podpisuje wiadomość kluczem prywatnym i chroni też przed <b>zmianą treści</b> w trakcie przesyłania?',
+      opts: [{ t: 'DKIM', ok: 1 }, { t: 'SPF' }, { t: 'POP3' }, { t: 'MX' }],
+      why: '<b>DKIM</b>: podpis obejmuje wybrane nagłówki i treść, a klucz publiczny leży w DNS.' },
+    { type: 'mc', tag: 'Cios ostateczny', q: 'Toster Bongo nadal nie działa. Co trzeba zrobić, żeby wreszcie zaczął działać?',
+      opts: [{ t: 'Włożyć do niego chleb', ok: 1 },
+             { t: 'Skonfigurować dla niego rekord MX' },
+             { t: 'Zainstalować Postfix w grzałce' },
+             { t: 'Podpisać chleb kluczem DKIM' }],
+      why: 'Bongo odkrył to już w opowiadaniu. Chleb to jedyny wymagany protokół.' }
+  ],
+  recap: ['Serwery: Postfix (moduły, bezpieczeństwo), Exim (elastyczne reguły), Sendmail (historia), Exchange (poczta + kalendarz + komunikator).'] }
+];
+
+var SPEAKERS = {
+  narr:   { name: 'Narrator', av: '📖', cls: 'narr' },
+  bongo:  { name: 'Bongo', av: '🦍', cls: '' },
+  papuga: { name: 'Papuga Imap', av: '🦜', cls: '' },
+  obcy:   { name: 'Obcy', av: '👽', cls: 'alien' }
+};
+
+var RANKS = [
+  [0.9, '🏆 Legenda dżungli: Naczelny Administrator Poczty'],
+  [0.7, '🦍 Starszy Goryl Pocztowy'],
+  [0.5, '🌴 Młodszy Administrator Poczty'],
+  [0,   '🍞 Toster Początkujący (ale z potencjałem!)']
+];
+
+var cumMin = [], totalSteps = 0, stepsBefore = [];
+(function () {
+  var c = 0;
+  LEVELS.forEach(function (l, i) {
+    c += l.minutes; cumMin.push(c);
+    stepsBefore.push(totalSteps); totalSteps += l.steps.length;
+  });
+})();
+
+/* ====================== STAN ====================== */
+var S = null;           // stan gry
+var t0 = Date.now();    // początek bieżącego odcinka czasu
+var app = document.getElementById('app');
+
+function fresh(team) {
+  return { team: team || '', acc: 0, lvl: 0, step: 0, pts: 0, started: true, done: false, doneAt: 0,
+           lv: LEVELS.map(function () { return { pts: 0, hits: 0 }; }) };
+}
+function elapsed() {
+  if (!S) return 0;
+  if (S.done) return S.doneAt;
+  return S.acc + (Date.now() - t0) / 1000;
+}
+function save() {
+  if (!S) return;
+  S.acc = S.done ? S.doneAt : elapsed(); t0 = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
+function load() {
+  try { var r = localStorage.getItem(KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; }
+}
+function clearSave() { try { localStorage.removeItem(KEY); } catch (e) {} }
+
+/* ====================== NARZĘDZIA ====================== */
+function h(tag, attrs) {
+  var el = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === 'html') el.innerHTML = attrs[k];
+    else if (k === 'text') el.textContent = attrs[k];
+    else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
+    else el.setAttribute(k, attrs[k]);
+  }
+  for (var i = 2; i < arguments.length; i++) {
+    var c = arguments[i];
+    if (c == null) continue;
+    el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return el;
+}
+function shuffle(a) {
+  a = a.slice();
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function fmt(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+function clear() { app.textContent = ''; window.scrollTo(0, 0); }
+
+/* ====================== NAGŁÓWEK ====================== */
+function stepsDone() {
+  if (!S) return 0;
+  return stepsBefore[Math.min(S.lvl, LEVELS.length - 1)] + (S.lvl >= LEVELS.length ? 0 : S.step);
+}
+function updateHeader() {
+  var sc = document.getElementById('hScore'), ck = document.getElementById('hClock'),
+      br = document.getElementById('hBar'), pc = document.getElementById('hPace');
+  if (!S) { sc.textContent = '🍌 0'; ck.textContent = '⏱ 00:00 / ' + TOTAL_MIN + ':00'; br.style.width = '0'; pc.textContent = ''; return; }
+  var e = elapsed();
+  sc.textContent = '🍌 ' + S.pts;
+  ck.textContent = '⏱ ' + fmt(e) + ' / ' + TOTAL_MIN + ':00';
+  br.style.width = (S.done ? 100 : Math.round(100 * stepsDone() / totalSteps)) + '%';
+  if (S.done) { pc.textContent = ''; return; }
+  var lvl = Math.min(S.lvl, LEVELS.length - 1), plan = cumMin[lvl] * 60;
+  var msg;
+  if (e <= plan) msg = '✅ Tempo w planie. Poziom ' + (lvl + 1) + ' z ' + LEVELS.length + ' (orientacyjnie do ' + fmt(plan) + ').';
+  else if (e <= plan + 90) msg = '⏳ Lekko do tyłu. Poziom ' + (lvl + 1) + ' (plan: do ' + fmt(plan) + ').';
+  else msg = '⏩ Proszę przyspieszyć: przycisk „Pokaż odpowiedź” oszczędza czas. Plan dla poziomu ' + (lvl + 1) + ': do ' + fmt(plan) + '.';
+  pc.textContent = msg;
+}
+setInterval(function () { if (S && S.started && !S.done) updateHeader(); }, 1000);
+
+/* ====================== EKRANY ====================== */
+function showStart() {
+  S = null; updateHeader(); clear();
+  var saved = load();
+  var team = h('input', { class: 'inp', type: 'text', maxlength: '40', placeholder: 'Nazwa zespołu (np. Bananowi Admini)', 'aria-label': 'Nazwa zespołu' });
+  var card = h('section', { class: 'card hero' },
+    h('div', { class: 'big', text: '🦍📬👽' }),
+    h('h1', { text: 'Bongo i Obcy z Poczty' }),
+    h('p', { class: 'muted', text: 'Gra dydaktyczna o serwerach pocztowych · ok. 40 minut · na kanwie opowiadania „Gorilla vs. Aliens: The Unlikely Hero”' }));
+  app.appendChild(card);
+
+  app.appendChild(h('section', { class: 'card' },
+    h('h2', { text: 'Zasady w skrócie' }),
+    h('ul', { html:
+      '<li>Gra ma <b>10 poziomów</b> o tematyce zgodnej z wykładem o serwerach pocztowych: od SMTP po SPF, DKIM i DMARC.</li>' +
+      '<li>Za każde zadanie można zdobyć do <b>10 bananów</b>: 10 za odpowiedź od razu, 5 za drugą próbę (w pytaniach wyboru), 0 za podejrzenie odpowiedzi.</li>' +
+      '<li>Najlepiej grać <b>w zespołach 2–4 osób</b> przy jednym telefonie lub komputerze, wspólnie ustalając odpowiedź. Można też grać samemu.</li>' +
+      '<li>Zegar u góry pokazuje czas i tempo względem planu. Nic się nie dzieje, jeśli odbiegacie od planu, ale pomaga to zmieścić się w 40 minutach.</li>' +
+      '<li>Kto zdobędzie co najmniej <b>' + Math.round(CERT_MIN * 100) + '%</b> bananów, dostanie od Bongo certyfikat „Pogromcy Obcych” do pobrania.</li>' +
+      '<li>Postęp zapisuje się w przeglądarce, więc odświeżenie strony go nie zgubi.</li>' }),
+    h('label', { text: 'Nazwa zespołu (opcjonalnie):' }), team,
+    h('button', { class: 'btn primary', type: 'button', text: 'Zaczynamy przygodę!', onclick: function () {
+      S = fresh(team.value.trim()); t0 = Date.now(); save(); showLevelIntro(); } }),
+    (saved && saved.started && !saved.done) ?
+      h('button', { class: 'btn', type: 'button', text: 'Wznów zapisaną grę (poziom ' + (saved.lvl + 1) + ', ' + saved.pts + ' bananów)', onclick: function () {
+        S = saved; t0 = Date.now(); if (S.lvl >= LEVELS.length) showFinal(); else if (S.step > 0) showStep(); else showLevelIntro(); } }) : null,
+    h('p', { class: 'muted' }, h('button', { class: 'lnk', type: 'button', text: 'Dla prowadzącego: weryfikacja certyfikatu', onclick: function () { location.hash = 'weryfikuj'; showVerify(); } }))));
+}
+
+function bubble(line) {
+  var sp = SPEAKERS[line[0]];
+  return h('div', { class: 'say ' + sp.cls },
+    h('div', { class: 'av', text: sp.av }),
+    h('div', { class: 'tx' }, h('span', { class: 'who', text: sp.name }), h('span', { html: line[1] })));
+}
+
+function showLevelIntro() {
+  clear(); updateHeader();
+  if (S.lvl >= LEVELS.length) { showFinal(); return; }
+  var L = LEVELS[S.lvl];
+  var card = h('section', { class: 'card' },
+    h('div', { class: 'tag', text: 'Poziom ' + (S.lvl + 1) + ' z ' + LEVELS.length + ' · plan ok. ' + L.minutes + ' min · ' + L.steps.length + ' zadań' }),
+    h('h2', { text: L.icon + ' ' + L.title }));
+  L.intro.forEach(function (ln) { card.appendChild(bubble(ln)); });
+  card.appendChild(h('button', { class: 'btn primary', type: 'button', text: 'Do zadań ›', onclick: showStep }));
+  app.appendChild(card);
+}
+
+function award(p, hit) {
+  S.pts += p; S.lv[S.lvl].pts += p; if (hit) S.lv[S.lvl].hits++;
+  save(); updateHeader();
+}
+function nextStep() {
+  S.step++; save();
+  if (S.step >= LEVELS[S.lvl].steps.length) showLevelEnd(); else showStep();
+}
+
+function stepHeader(L, st) {
+  var wrap = h('div');
+  wrap.appendChild(h('div', { class: 'tag', text: L.icon + ' ' + L.title + ' · zadanie ' + (S.step + 1) + '/' + L.steps.length + (st.tag ? ' · ' + st.tag : '') }));
+  if (L.boss) {
+    var left = L.steps.length - S.lv[S.lvl].hits;
+    var hearts = ''; for (var i = 0; i < L.steps.length; i++) hearts += (i < left ? '❤️' : '🖤');
+    wrap.appendChild(h('div', { class: 'hearts', 'aria-label': 'Życie Królowej: ' + left + ' z ' + L.steps.length, html: '👑 Królowa: ' + hearts }));
+  }
+  return wrap;
+}
+
+function showStep() {
+  clear(); updateHeader();
+  var L = LEVELS[S.lvl], st = L.steps[S.step];
+  var card = h('section', { class: 'card' });
+  card.appendChild(stepHeader(L, st));
+  card.appendChild(h('div', { class: 'q', html: st.q }));
+  if (st.card) card.appendChild(h('div', { html: st.card }));
+  app.appendChild(card);
+  if (st.type === 'order') orderStep(card, st); else mcStep(card, st);
+}
+
+function feedback(card, kind, html, withNext) {
+  var old = card.querySelector('.fb'); if (old) old.remove();
+  var oldn = card.querySelector('.nextbtn'); if (oldn) oldn.remove();
+  card.appendChild(h('div', { class: 'fb ' + kind, role: 'status', html: html }));
+  if (withNext) {
+    var last = S.step + 1 >= LEVELS[S.lvl].steps.length;
+    var b = h('button', { class: 'btn primary nextbtn', type: 'button', text: last ? 'Koniec poziomu ›' : 'Dalej ›', onclick: nextStep });
+    card.appendChild(b); b.focus({ preventScroll: false });
+  }
+}
+
+function mcStep(card, st) {
+  var opts = st.fixed ? st.opts.slice() : shuffle(st.opts);
+  var tries = 0, finished = false, btns = [];
+  var box = h('div', { role: 'group', 'aria-label': 'Odpowiedzi' });
+  var skip = h('button', { class: 'btn ghost', type: 'button', text: 'Pokaż odpowiedź (0 bananów)', onclick: function () {
+    if (finished) return; finished = true; reveal();
+    award(0, false);
+    feedback(card, 'info', '<b>Prawidłowa odpowiedź jest zaznaczona.</b><br>' + st.why, true);
+    skip.remove();
+  } });
+  function reveal() {
+    btns.forEach(function (b) { b.disabled = true; if (b._o.ok) b.classList.add('ok'); });
+  }
+  opts.forEach(function (o) {
+    var b = h('button', { class: 'btn', type: 'button', text: o.t });
+    b._o = o; btns.push(b);
+    b.addEventListener('click', function () {
+      if (finished) return;
+      tries++;
+      if (o.ok) {
+        finished = true; reveal();
+        var p = tries === 1 ? 10 : 5;
+        award(p, true);
+        feedback(card, 'ok', '<b>Dobrze! +' + p + ' 🍌</b><br>' + st.why, true);
+        skip.remove();
+      } else {
+        b.disabled = true; b.classList.add('bad');
+        if (tries >= 2 || opts.length <= 2) {
+          finished = true; reveal(); award(0, false);
+          feedback(card, 'bad', '<b>Tym razem się nie udało.</b> Prawidłowa odpowiedź jest zaznaczona.<br>' + st.why, true);
+          skip.remove();
+        } else {
+          feedback(card, 'bad', '<b>Nie tym razem.</b> Proszę spróbować jeszcze raz (druga próba daje 5 bananów).', false);
+        }
+      }
+    });
+    box.appendChild(b);
+  });
+  card.appendChild(box); card.appendChild(skip);
+}
+
+function orderStep(card, st) {
+  var mistakes = 0, placed = 0, finished = false;
+  var list = h('ol', { class: 'placed', 'aria-label': 'Ułożone kroki' });
+  var pool = h('div', { role: 'group', 'aria-label': 'Kroki do ułożenia' });
+  var btns = shuffle(st.items.map(function (t, i) { return { t: t, i: i }; })).map(function (o) {
+    var b = h('button', { class: 'btn', type: 'button', text: o.t });
+    b._i = o.i;
+    b.addEventListener('click', function () {
+      if (finished) return;
+      if (o.i === placed) {
+        list.appendChild(h('li', { text: o.t })); b.remove(); placed++;
+        if (placed === st.items.length) {
+          finished = true;
+          var p = Math.max(2, 10 - 2 * mistakes);
+          award(p, true);
+          feedback(card, 'ok', '<b>Kolejność poprawna! +' + p + ' 🍌</b>' + (mistakes ? ' (pomyłki: ' + mistakes + ')' : '') + '<br>' + st.why, true);
+          skip.remove();
+        } else { feedback(card, 'info', 'Tak jest. Co dalej?', false); }
+      } else {
+        mistakes++;
+        b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+        feedback(card, 'bad', 'To jeszcze nie ten krok. Proszę pomyśleć, co dzieje się <b>najpierw</b>.', false);
+      }
+    });
+    pool.appendChild(b); return b;
+  });
+  var skip = h('button', { class: 'btn ghost', type: 'button', text: 'Pokaż odpowiedź (0 bananów)', onclick: function () {
+    if (finished) return; finished = true;
+    pool.textContent = ''; list.textContent = '';
+    st.items.forEach(function (t) { list.appendChild(h('li', { text: t })); });
+    award(0, false);
+    feedback(card, 'info', '<b>Prawidłowa kolejność jest wyświetlona.</b><br>' + st.why, true);
+    skip.remove();
+  } });
+  card.appendChild(list); card.appendChild(pool); card.appendChild(skip);
+}
+
+function showLevelEnd() {
+  clear(); updateHeader();
+  var L = LEVELS[S.lvl], lv = S.lv[S.lvl], max = L.steps.length * 10;
+  var plan = cumMin[S.lvl] * 60, e = elapsed();
+  var card = h('section', { class: 'card' },
+    h('div', { class: 'tag', text: 'Poziom ' + (S.lvl + 1) + ' ukończony' }),
+    h('h2', { text: L.icon + ' ' + L.title }),
+    h('p', { html: '<b>Wynik poziomu: ' + lv.pts + ' / ' + max + ' 🍌</b> · czas gry: ' + fmt(e) + ' (plan: do ' + fmt(plan) + ')' }),
+    bubble(['papuga', '<b>Do zapamiętania:</b><ul>' + L.recap.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul>']));
+  var last = S.lvl + 1 >= LEVELS.length;
+  card.appendChild(h('button', { class: 'btn primary', type: 'button', text: last ? 'Zakończenie przygody ›' : 'Następny poziom ›', onclick: function () {
+    S.lvl++; S.step = 0; save();
+    if (S.lvl >= LEVELS.length) showFinal(); else showLevelIntro();
+  } }));
+  app.appendChild(card);
+}
+
+function showFinal() {
+  if (!S.done) { S.done = true; S.doneAt = S.acc + (Date.now() - t0) / 1000; save(); }
+  clear(); updateHeader();
+  var max = totalSteps * 10, pct = S.pts / max, rank = RANKS.filter(function (r) { return pct >= r[0]; })[0][1];
+  app.appendChild(h('section', { class: 'card hero' },
+    h('div', { class: 'big', text: '🦍🍞👑' }),
+    h('h1', { text: 'Królowa Obcych pokonana!' }),
+    bubble(['narr', 'Królowa zawyła, kiedy Bongo wsunął kromkę do tostera. Chleb wyskoczył, trafił ją prosto w wentylator, a cała chmura spamu rozsypała się po dżungli. Serwer pocztowy zamruczał spokojnie.']),
+    bubble(['bongo', 'Wiedziałem, że do tostera trzeba włożyć chleb! A teraz pokażcie mi, czy te listy z bananami faktycznie dochodzą.']),
+    bubble(['narr', 'Bongo siadł przed namiotem, zjadł tosta i nie zdawał sobie sprawy, że został legendą nie tylko wśród Obcych, ale też wśród administratorów poczty.'])));
+
+  app.appendChild(certSection(pct));
+
+  var rows = LEVELS.map(function (L, i) {
+    var m = L.steps.length * 10;
+    return h('tr', null, h('td', { text: (i + 1) + '. ' + L.title }), h('td', { text: S.lv[i].pts + ' / ' + m }),
+      h('td', { text: S.lv[i].pts / m < 0.7 ? '↻ warto powtórzyć' : '✔' }));
+  });
+  var res = h('section', { class: 'card' },
+    h('h2', { text: 'Wynik' }),
+    S.team ? h('p', null, h('b', { text: 'Zespół: ' }), document.createTextNode(S.team)) : null,
+    h('p', { html: '<b>' + S.pts + ' / ' + max + ' 🍌</b> (' + Math.round(pct * 100) + '%) · czas: ' + fmt(S.doneAt) }),
+    h('p', { text: rank }),
+    h('table', { class: 'res' }, h('thead', null, h('tr', null, h('th', { text: 'Poziom' }), h('th', { text: 'Wynik' }), h('th', { text: 'Uwagi' }))), h('tbody')))
+  rows.forEach(function (r) { res.querySelector('tbody').appendChild(r); });;
+  var weak = LEVELS.map(function (L, i) { return S.lv[i].pts / (L.steps.length * 10) < 0.7 ? L.title : null; }).filter(Boolean);
+  res.appendChild(h('p', { class: 'muted', text: weak.length ? 'Do powtórki: ' + weak.join('; ') + '.' : 'Wszystkie poziomy opanowane. Brawo!' }));
+
+  var txt = 'Bongo i Obcy z Poczty — wynik\n' + (S.team ? 'Zespół: ' + S.team + '\n' : '') +
+    'Wynik: ' + S.pts + ' / ' + max + ' (' + Math.round(pct * 100) + '%)\nCzas: ' + fmt(S.doneAt) + '\nRanga: ' + rank + '\n' +
+    LEVELS.map(function (L, i) { return (i + 1) + '. ' + L.title + ': ' + S.lv[i].pts + '/' + (L.steps.length * 10); }).join('\n');
+  var area = h('textarea', { class: 'out', readonly: 'readonly', 'aria-label': 'Podsumowanie do skopiowania' }); area.value = txt;
+  var msg = h('p', { class: 'muted', role: 'status', text: '' });
+  res.appendChild(h('h3', { text: 'Podsumowanie do wysłania prowadzącemu' }));
+  res.appendChild(area);
+  res.appendChild(h('button', { class: 'btn primary', type: 'button', text: 'Kopiuj podsumowanie', onclick: function () {
+    function fallback() { area.focus(); area.select(); try { document.execCommand('copy'); msg.textContent = 'Skopiowano.'; } catch (e) { msg.textContent = 'Proszę zaznaczyć i skopiować tekst ręcznie.'; } }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { msg.textContent = 'Skopiowano.'; }, fallback); else fallback();
+  } }));
+  res.appendChild(msg);
+  res.appendChild(h('button', { class: 'btn', type: 'button', text: 'Zagraj od nowa', onclick: function () { clearSave(); showStart(); } }));
+  app.appendChild(res);
+}
+
+
+/* ====================== CERTYFIKAT ====================== */
+function hash(str) {           // prosta funkcja skrótu (cyrb53) -> 10 znaków base36
+  var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (var i = 0; i < str.length; i++) {
+    var ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  var n = 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  var c = n.toString(36).toUpperCase(); while (c.length < 10) c = '0' + c;
+  return (c.slice(0, 5) + '-' + c.slice(5, 10));
+}
+function certCode(name, pts, date) { return hash(name.trim().replace(/\s+/g, ' ').toLowerCase() + '|' + pts + '|' + date + '|' + CERT_SALT); }
+function todayPl() {
+  var d = new Date(), p = function (x) { return (x < 10 ? '0' : '') + x; };
+  return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear();
+}
+function drawCert(name, pts, max, secs, date, code) {
+  var W = 1600, H = 1130, c = document.createElement('canvas'); c.width = W; c.height = H;
+  var x = c.getContext('2d'), serif = 'Georgia, "Times New Roman", serif';
+  var g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#f4e6c3');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#1f5a3b'; x.lineWidth = 18; x.strokeRect(40, 40, W - 80, H - 80);
+  x.strokeStyle = '#c9971c'; x.lineWidth = 5; x.strokeRect(70, 70, W - 140, H - 140);
+  x.textAlign = 'center'; x.fillStyle = '#1f5a3b';
+  x.font = '90px ' + serif; x.fillText('🦍   🍌   👽', W / 2, 200);
+  x.font = 'bold 96px ' + serif; x.fillText('CERTYFIKAT', W / 2, 320);
+  x.fillStyle = '#c9971c'; x.font = 'italic 60px ' + serif; x.fillText('„Pogromcy Obcych”', W / 2, 400);
+  x.fillStyle = '#333'; x.font = '34px ' + serif;
+  x.fillText('Bongo, Naczelny Administrator Poczty Dżungli, wręcza niniejszy certyfikat:', W / 2, 500);
+  var size = 100; x.fillStyle = '#12301f';
+  do { x.font = 'bold ' + size + 'px ' + serif; size -= 4; } while (x.measureText(name).width > W - 300 && size > 30);
+  x.fillText(name, W / 2, 625);
+  x.strokeStyle = '#c9971c'; x.lineWidth = 3; x.beginPath(); x.moveTo(300, 655); x.lineTo(W - 300, 655); x.stroke();
+  x.fillStyle = '#333'; x.font = '34px ' + serif;
+  x.fillText('za pokonanie Królowej Obcych w grze o serwerach pocztowych', W / 2, 735);
+  x.fillText('(SMTP, MX, POP3, IMAP, szyfrowanie, SPF, DKIM, DMARC, kolejki i dzienniki)', W / 2, 785);
+  x.font = 'bold 40px ' + serif; x.fillStyle = '#1f5a3b';
+  x.fillText('Wynik: ' + pts + ' / ' + max + ' 🍌 (' + Math.round(100 * pts / max) + '%)   ·   czas: ' + fmt(secs), W / 2, 870);
+  x.fillStyle = '#333'; x.font = '30px ' + serif; x.textAlign = 'left';
+  x.fillText('Data: ' + date, 130, 990);
+  x.fillText('Kod weryfikacyjny: ' + code, 130, 1035);
+  x.textAlign = 'right'; x.font = 'italic 44px ' + serif; x.fillText('Bongo 🦍', W - 130, 990);
+  x.font = '24px ' + serif; x.fillText('(podpis łapą)', W - 130, 1035);
+  return c;
+}
+function certSection(pct) {
+  var sec = h('section', { class: 'card' });
+  var need = Math.ceil(CERT_MIN * totalSteps * 10);
+  if (pct < CERT_MIN) {
+    sec.appendChild(h('h2', { text: '🏅 Certyfikat „Pogromcy Obcych”' }));
+    sec.appendChild(bubble(['bongo', 'Chciałem wręczyć certyfikat, ale Obcy zjedli mi długopis. Potrzeba co najmniej <b>' + need + ' 🍌</b> (' + Math.round(CERT_MIN * 100) + '%), a macie ' + S.pts + '. Zagrajcie jeszcze raz, to na pewno się uda!']));
+    return sec;
+  }
+  sec.appendChild(h('h2', { text: '🏅 Certyfikat „Pogromcy Obcych”' }));
+  sec.appendChild(bubble(['bongo', 'Mam dla Was coś ekstra! Zdobyliście co najmniej ' + Math.round(CERT_MIN * 100) + '% bananów, więc wręczam certyfikat. Proszę wpisać imię i nazwisko, a ja złożę podpis łapą.']));
+  var inp = h('input', { class: 'inp', type: 'text', maxlength: '60', placeholder: 'Imię i nazwisko', 'aria-label': 'Imię i nazwisko na certyfikacie', autocomplete: 'name' });
+  if (S.person) inp.value = S.person;
+  var out = h('div'), err = h('p', { class: 'verify-bad', role: 'status', text: '' });
+  function make() {
+    var name = inp.value.trim().replace(/\s+/g, ' ');
+    if (name.length < 3) { err.textContent = 'Proszę wpisać imię i nazwisko (min. 3 znaki).'; return; }
+    err.textContent = '';
+    S.person = name; if (!S.certDate) S.certDate = todayPl(); save();
+    var code = certCode(name, S.pts, S.certDate);
+    var cv = drawCert(name, S.pts, totalSteps * 10, S.doneAt, S.certDate, code);
+    var url = cv.toDataURL('image/png');
+    out.textContent = '';
+    out.appendChild(h('img', { class: 'cert', src: url, alt: 'Certyfikat Pogromcy Obcych dla: ' + name }));
+    var dl = h('a', { class: 'btn primary centered', href: url, download: 'certyfikat-pogromca-obcych.png', text: 'Pobierz certyfikat (PNG)', style: 'text-decoration:none' });
+    out.appendChild(dl);
+    out.appendChild(h('p', { class: 'muted', text: 'Na telefonie można też przytrzymać obraz i zapisać go w galerii. Kod weryfikacyjny: ' + code + '.' }));
+  }
+  sec.appendChild(inp); sec.appendChild(err);
+  sec.appendChild(h('button', { class: 'btn primary', type: 'button', text: 'Odbieram certyfikat od Bongo', onclick: make }));
+  sec.appendChild(out);
+  return sec;
+}
+function showVerify() {
+  S = null; updateHeader(); clear();
+  var name = h('input', { class: 'inp', type: 'text', placeholder: 'Imię i nazwisko z certyfikatu', 'aria-label': 'Imię i nazwisko' });
+  var pts = h('input', { class: 'inp', type: 'number', placeholder: 'Wynik (liczba bananów)', 'aria-label': 'Wynik' });
+  var date = h('input', { class: 'inp', type: 'text', placeholder: 'Data (dd.mm.rrrr)', 'aria-label': 'Data' });
+  var code = h('input', { class: 'inp', type: 'text', placeholder: 'Kod weryfikacyjny (XXXXX-XXXXX)', 'aria-label': 'Kod' });
+  var res = h('p', { role: 'status', text: '' });
+  app.appendChild(h('section', { class: 'card' }, h('h2', { text: 'Weryfikacja certyfikatu (dla prowadzącego)' }),
+    h('p', { class: 'muted', text: 'Proszę przepisać dane z certyfikatu. Kod jest wyliczany z imienia i nazwiska, wyniku i daty, więc zmiana któregokolwiek z nich go unieważnia. To zabezpieczenie przed przypadkową przeróbką, a nie kryptograficzny dowód (cała logika jest widoczna w kodzie strony).' }),
+    name, pts, date, code,
+    h('button', { class: 'btn primary', type: 'button', text: 'Sprawdź', onclick: function () {
+      var ok = certCode(name.value, String(parseInt(pts.value, 10)), date.value.trim()) === code.value.trim().toUpperCase();
+      res.className = ok ? 'verify-ok' : 'verify-bad';
+      res.textContent = ok ? '✔ Certyfikat jest zgodny.' : '✖ Dane nie pasują do kodu.';
+    } }), res,
+    h('button', { class: 'btn ghost', type: 'button', text: '‹ Powrót do gry', onclick: function () { location.hash = ''; showStart(); } })));
+}
+
+/* ====================== START ====================== */
+window.BONGO_DATA = { LEVELS: LEVELS, totalSteps: totalSteps };
+if (location.hash === '#weryfikuj') showVerify(); else showStart();
+})();
+</script>
+</body>
+</html>
